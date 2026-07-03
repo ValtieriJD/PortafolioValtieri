@@ -5,6 +5,8 @@ const navGroups = Array.from(document.querySelectorAll(".nav-group"));
 const sections = Array.from(document.querySelectorAll(".section-sentinel"));
 const ventureTabs = Array.from(document.querySelectorAll("[data-venture-tab]"));
 const venturePanels = Array.from(document.querySelectorAll("[data-venture-panel]"));
+const ventureLinks = Array.from(document.querySelectorAll("[data-venture-link]"));
+const ventureGatedItems = Array.from(document.querySelectorAll("[data-venture-gated]"));
 const venturesSection = document.querySelector(".ventures-section");
 const evidenceModal = document.querySelector("[data-evidence-modal]");
 const evidenceOpen = document.querySelector("[data-evidence-open]");
@@ -13,6 +15,7 @@ const evidenceTabs = Array.from(document.querySelectorAll("[data-evidence-tab]")
 const evidencePanels = Array.from(document.querySelectorAll("[data-evidence-panel]"));
 const statusLine = document.querySelector("[data-status-line]");
 const year = document.querySelector("[data-year]");
+const VENTURE_SECTION_ID = "emprendimientos";
 
 if (year) {
   year.textContent = new Date().getFullYear();
@@ -61,17 +64,73 @@ function setActiveNav(id) {
 }
 
 function hashSectionId() {
-  const id = window.location.hash.replace("#", "");
+  const id = decodeURIComponent(window.location.hash.replace(/^#/, "")).split(/[/?]/)[0];
   return sections.some((section) => section.dataset.section === id) ? id : "";
 }
 
+function searchParamValue(keys) {
+  const searchParams = new URLSearchParams(window.location.search);
+  const key = keys.find((name) => searchParams.has(name));
+  return key ? searchParams.get(key)?.toLowerCase() || "" : "";
+}
+
+function isValidVentureId(id) {
+  return ventureTabs.some((tab) => tab.dataset.ventureTab === id);
+}
+
+function getHashVentureId() {
+  const hashValue = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+  if (!hashValue.startsWith(VENTURE_SECTION_ID)) return "";
+
+  const [, hashQuery = ""] = hashValue.split("?");
+  const [, slug = ""] = hashValue.split(/[/?]/);
+
+  if (slug && !slug.includes("=")) {
+    return slug.toLowerCase();
+  }
+
+  const hashParams = new URLSearchParams(hashQuery);
+  return (hashParams.get("emprendimiento") || hashParams.get("venture") || "").toLowerCase();
+}
+
+function getUrlVentureId() {
+  const id =
+    getHashVentureId() ||
+    searchParamValue(["emprendimiento", "venture"]);
+
+  return isValidVentureId(id) ? id : "";
+}
+
+function urlShowsVentures() {
+  const sectionValue = searchParamValue(["seccion", "section", "ver", "view", "acceso", "access"]);
+  const searchParams = new URLSearchParams(window.location.search);
+
+  return (
+    hashSectionId() === VENTURE_SECTION_ID ||
+    sectionValue === VENTURE_SECTION_ID ||
+    searchParams.has(VENTURE_SECTION_ID) ||
+    Boolean(getUrlVentureId())
+  );
+}
+
+function setVentureVisibility() {
+  const shouldShow = urlShowsVentures();
+  ventureGatedItems.forEach((item) => {
+    item.hidden = !shouldShow;
+  });
+  return shouldShow;
+}
+
 function getCurrentSectionId() {
+  const visibleSections = sections.filter((section) => !section.hidden);
   const line = Math.max(120, window.innerHeight * 0.34);
-  const current = sections
+  const current = visibleSections
     .filter((section) => section.getBoundingClientRect().top <= line)
     .sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top)[0];
   return current?.dataset.section || "inicio";
 }
+
+setVentureVisibility();
 
 let activeTicking = false;
 function requestActiveNavUpdate() {
@@ -106,13 +165,29 @@ if ("IntersectionObserver" in window) {
 
 window.addEventListener("scroll", requestActiveNavUpdate, { passive: true });
 window.addEventListener("hashchange", () => {
+  const shouldScrollToVenture = setVentureVisibility() && hashSectionId() === VENTURE_SECTION_ID;
+  syncVentureFromUrl();
   setActiveNav(hashSectionId() || getCurrentSectionId());
+
+  if (shouldScrollToVenture && venturesSection) {
+    venturesSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 });
 window.addEventListener("load", () => {
+  const shouldScrollToVenture = setVentureVisibility() && hashSectionId() === VENTURE_SECTION_ID;
+  syncVentureFromUrl();
   setActiveNav(hashSectionId() || getCurrentSectionId());
+
+  if (shouldScrollToVenture && venturesSection) {
+    window.setTimeout(() => {
+      venturesSection.scrollIntoView({ behavior: "auto", block: "start" });
+    }, 0);
+  }
+
   window.setTimeout(requestActiveNavUpdate, 120);
 });
 requestActiveNavUpdate();
+syncVentureFromUrl();
 
 function setActiveVenture(id) {
   if (venturesSection) {
@@ -132,9 +207,43 @@ function setActiveVenture(id) {
   });
 }
 
+function syncVentureFromUrl() {
+  const id = getUrlVentureId();
+  if (id) {
+    setActiveVenture(id);
+  }
+}
+
+function setVentureUrl(id) {
+  if (!isValidVentureId(id)) return;
+
+  const hash = `${VENTURE_SECTION_ID}/${id}`;
+  if (window.location.hash.replace(/^#/, "") !== hash) {
+    window.history.replaceState(null, "", `#${hash}`);
+  }
+}
+
 ventureTabs.forEach((tab) => {
   tab.addEventListener("click", () => {
-    setActiveVenture(tab.dataset.ventureTab);
+    const id = tab.dataset.ventureTab;
+    setActiveVenture(id);
+    setVentureUrl(id);
+  });
+});
+
+ventureLinks.forEach((link) => {
+  link.addEventListener("click", (event) => {
+    const id = link.dataset.ventureLink;
+    if (!isValidVentureId(id)) return;
+
+    event.preventDefault();
+    setActiveVenture(id);
+    setVentureUrl(id);
+    setActiveNav(VENTURE_SECTION_ID);
+
+    if (venturesSection) {
+      venturesSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   });
 });
 

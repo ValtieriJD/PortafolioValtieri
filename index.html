@@ -65,11 +65,11 @@
 
           <details class="nav-group">
             <summary>
-              Emprendimientos
+              Trayectoria
               <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
             </summary>
             <div class="nav-group__menu">
-              <a href="#emprendimientos">Emprendimientos</a>
+              <a href="#emprendimientos" data-venture-gated hidden>Emprendimientos</a>
               <a href="#formacion">Formación</a>
             </div>
           </details>
@@ -121,7 +121,7 @@
               Ver proyectos
               <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
             </a>
-            <a class="button button--danger" href="#emprendimientos">
+            <a class="button button--danger" href="#emprendimientos" data-venture-gated hidden>
               Business proof
               <span class="material-symbols-outlined" aria-hidden="true">local_fire_department</span>
             </a>
@@ -717,7 +717,7 @@
     </section>
 
     <section class="section section-sentinel section--dark ventures-section" id="emprendimientos"
-      data-section="emprendimientos" data-active-venture="dommo">
+      data-section="emprendimientos" data-active-venture="dommo" data-venture-gated hidden>
       <div class="container">
         <p class="section-code">// EMPRENDIMIENTOS.LOG</p>
         <div class="ventures-hero">
@@ -862,6 +862,12 @@
                 un sistema comercial online con ventas reales, operación diaria y personas
                 dependiendo del negocio.
               </p>
+              <div class="venture-card__actions">
+                <a class="venture-link" href="#emprendimientos/dommo" data-venture-link="dommo">
+                  <span class="material-symbols-outlined" aria-hidden="true">link</span>
+                  Link directo a DOMMO
+                </a>
+              </div>
             </div>
           </article>
 
@@ -896,6 +902,12 @@
                 adentro: costos fijos, tráfico, ventas, inventario, contenido, clientes,
                 presión operativa y toma de decisiones en tiempo real.
               </p>
+              <div class="venture-card__actions">
+                <a class="venture-link" href="#emprendimientos/lacaza" data-venture-link="lacaza">
+                  <span class="material-symbols-outlined" aria-hidden="true">link</span>
+                  Link directo a LACAZA
+                </a>
+              </div>
             </div>
           </article>
         </div>
